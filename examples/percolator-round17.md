@@ -11,6 +11,7 @@
 | Only the English changed | 31 |
 | Only names changed | 46 |
 | Exactly the same | 318 |
+| Commands that can change how a page is read | 9 |
 | Names that the docs still cite and no Lean file has | 1 |
 
 Read from the source text. This is not a proof and not an audit: it tells a reader where to look.
@@ -18,6 +19,20 @@ Read from the source text. This is not a proof and not an audit: it tells a read
 ## Cited in the docs, gone from the code (1)
 
 - [AUDIT.md:212](https://github.com/aeyakovenko/percolator-lean/blob/e0653a79b3ae0d52114651cd092257080a854b73/AUDIT.md#L212) cites `ClosesExactlyTheBroke`, which was `Percolator.Core.Audit.PortfolioText.ClosesExactlyTheBroke`
+
+## Can change how a page is read (9)
+
+Notation, macros, attributes, instances, options and axioms that are new or gone. One of these can give a promise another meaning, or prove it, without touching its text.
+
+- new: `instance (c : Chain) (m : Rec.Market) : Decidable (Young c m) := by unfold Young infer_instance` ([Percolator/Core/Audit/Exit.lean:57](https://github.com/aeyakovenko/percolator-lean/blob/e0653a79b3ae0d52114651cd092257080a854b73/Percolator/Core/Audit/Exit.lean#L57))
+- new: `instance (step fee margin : Nat) : Decidable (CoversFiveMoves step fee margin) := by unfold CoversFiveMoves; infer_instance` ([Percolator/Core/Audit/Positions.lean:15](https://github.com/aeyakovenko/percolator-lean/blob/e0653a79b3ae0d52114651cd092257080a854b73/Percolator/Core/Audit/Positions.lean#L15))
+- new: `set_option autoImplicit false` ([Percolator/Reward/Audit/ClaimQuote.lean:31](https://github.com/aeyakovenko/percolator-lean/blob/e0653a79b3ae0d52114651cd092257080a854b73/Percolator/Reward/Audit/ClaimQuote.lean#L31))
+- new: `set_option autoImplicit false` ([Percolator/Reward/Audit/EveryBidderPaid.lean:24](https://github.com/aeyakovenko/percolator-lean/blob/e0653a79b3ae0d52114651cd092257080a854b73/Percolator/Reward/Audit/EveryBidderPaid.lean#L24))
+- new: `set_option autoImplicit false` ([Percolator/Reward/Audit/History.lean:24](https://github.com/aeyakovenko/percolator-lean/blob/e0653a79b3ae0d52114651cd092257080a854b73/Percolator/Reward/Audit/History.lean#L24))
+- new: `set_option autoImplicit false` ([Percolator/Reward/Audit/Program.lean:9](https://github.com/aeyakovenko/percolator-lean/blob/e0653a79b3ae0d52114651cd092257080a854b73/Percolator/Reward/Audit/Program.lean#L9))
+- new: `set_option autoImplicit false` ([Percolator/Reward/Audit/SettleEpoch.lean:41](https://github.com/aeyakovenko/percolator-lean/blob/e0653a79b3ae0d52114651cd092257080a854b73/Percolator/Reward/Audit/SettleEpoch.lean#L41))
+- new: `instance (d : Call) : Decidable d.live := by unfold Call.live infer_instance` ([Percolator/Reward/Audit/StartEpoch.lean:47](https://github.com/aeyakovenko/percolator-lean/blob/e0653a79b3ae0d52114651cd092257080a854b73/Percolator/Reward/Audit/StartEpoch.lean#L47))
+- new: `set_option autoImplicit false` ([Percolator/Reward/Audit/SubmitBid.lean:26](https://github.com/aeyakovenko/percolator-lean/blob/e0653a79b3ae0d52114651cd092257080a854b73/Percolator/Reward/Audit/SubmitBid.lean#L26))
 
 ## No longer promised (1)
 
