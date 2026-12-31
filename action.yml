@@ -11,7 +11,7 @@ inputs:
     description: Which files hold promises
     default: "*/Audit/*.lean"
   fail-on:
-    description: "Kinds that fail the job, comma separated: removed, statement, words, comment, renamed, added, cited"
+    description: "Kinds that fail the job, comma separated: removed, statement, words, comment, renamed, added, reading, cited"
     default: ""
 runs:
   using: composite

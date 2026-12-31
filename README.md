@@ -18,11 +18,15 @@ LeanBeagle reads the promise pages of two git revisions and sorts every promise 
 | `added` | Only in the new revision |
 | `comment` | The formal statement is the same, the English above it is not |
 | `renamed` | Only names, files or identifiers changed |
+| `reading` | A notation, macro, attribute, instance, option or axiom came or went. It can change what a whole page says |
 | `cited` | The Markdown docs still name something that no Lean file has any more |
 
 ```bash
 git clone https://github.com/LeanBeagle/leanbeagle
 ```
+
+Or try it without installing anything: [walk a repository in your browser](https://leanbeagle.fun/walk/), or
+[break a promise and try to get it past the beagle](https://leanbeagle.fun/hide/).
 
 One Python file, standard library only. It reads source text from git and never runs Lean, or any code of the repository
 it looks at.
@@ -63,8 +67,26 @@ python3 leanbeagle.py -C percolator-lean 54c7ebe e0653a79
 AUDIT.md:212 cites ClosesExactlyTheBroke, which is gone from the code
 ```
 
-Every change can be browsed on the [website](https://leanbeagle.fun), and the full report is in [examples/percolator-round17.md](examples/percolator-round17.md). None of this says that something
-is wrong with either version. It says which pages to read again.
+(shortened: it also names each of these, and nine new instances and options on the pages)
+
+Every change can be browsed on the [website](https://leanbeagle.fun), and the full report is in
+[examples/percolator-round17.md](examples/percolator-round17.md). None of this says that something is wrong with either
+version. It says which pages to read again.
+
+## The rule is proved
+
+When does the beagle call a promise "exactly the same"? When neither its text nor the text of any word it reaches
+changed. [proof/NothingSlipsPast.lean](proof/NothingSlipsPast.lean) writes that rule as a small program and proves:
+
+- `nothing_slips_past`: if any word that a promise reaches changed, the rule does not call it the same.
+- `same_means_same`: if the rule calls it the same, it means the same, for every way of giving meaning to the text.
+
+```bash
+lean proof/NothingSlipsPast.lean    # Lean 4.36, no library; it prints the axioms used
+```
+
+This is a proof about the rule, not about `leanbeagle.py`. Reading the source, looking up names and matching renamed
+identifiers are tested, not proved.
 
 ## In CI
 
@@ -87,7 +109,8 @@ The report goes to the job summary.
 
 ## What it cannot do
 
-- It reads text, not Lean's environment. Macros that make declarations, unusual layouts and `open … in` can fool it.
+- It reads text, not Lean's environment. Macros that make declarations, unusual layouts and `open … in` can fool it. It
+  reports a macro or notation that is new on a promise page, and not one in another file.
 - It does not say whether a changed statement is stronger or weaker.
 - `words` follows definitions on the promise pages only. A definition elsewhere, such as in the program itself, can
   change too, and it does not say so.
@@ -107,6 +130,11 @@ Independent work, open source, not affiliated with Solana Labs, Anza or Percolat
 
 ```bash
 python3 -m unittest discover -s tests
+node web/claim_test.js
 ```
+
+`web/beagle.js` is the same tool for the browser, and the tests hold the two together. `web/claim.js` makes the
+[claims](https://leanbeagle.fun/proof/#claim): a hash of a find and a hash-based one-time key in a Solana memo. Nobody
+has audited it.
 
 MIT License.

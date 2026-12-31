@@ -15,7 +15,7 @@ import subprocess
 import sys
 from dataclasses import dataclass, field
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 KEYWORDS = ("def", "structure", "inductive", "abbrev", "opaque", "class", "theorem", "lemma", "axiom", "instance",
             "example")
@@ -24,9 +24,12 @@ ATTRIBUTE = r"(?:@\[[^\]]*\]\s*)*"
 DECL = re.compile(rf"^[ \t]*{ATTRIBUTE}{MODIFIER}({'|'.join(KEYWORDS)})\b[ \t]*([^\s:({{\[⦃]*)")
 # Whatever else starts a command at the left margin ends the declaration before it.
 COMMAND = re.compile(
-    r"^(?:namespace|section|noncomputable section|public section|end|open|variable|universe|set_option|mutual|import|"
+    r"^(?:(?:local|scoped)\s+)?(?:namespace|section|noncomputable section|public section|end|open|variable|universe|set_option|mutual|import|"
     r"attribute|export|macro|macro_rules|syntax|notation|infixl?|infixr|prefix|postfix|elab|elab_rules|deriving|"
     r"initialize|builtin_initialize|run_cmd|#\w+|@\[|[a-z]+_[a-z_]+)\b")
+# These can change what a promise says without touching it or any word in it: a new `notation` for `≤` is enough.
+READING = re.compile(rf"^{ATTRIBUTE}{MODIFIER}(?:notation3?|infix[lr]?|prefix|postfix|macro|macro_rules|syntax|elab|elab_rules|"
+                     r"attribute|instance|axiom|set_option)\b")
 IDENT = re.compile(r"[^\W\d][\w'!?₀-₉]*(?:\.[^\W\d][\w'!?₀-₉]*)*")
 
 
@@ -128,6 +131,13 @@ def uses_variable(code, name):
     return not re.search(rf"(?:[({{⦃][^(){{}}⦃⦄:]*|(?:∀|∃|fun|λ|let)\s[^,:=↦]*){one}", code)
 
 
+def reading(source, file):
+    """The commands of a page that change how the rest of it is read: (text, file, line)."""
+    lines = split_comments(source)[0].split("\n")
+    starts = [i for i, line in enumerate(lines) if line and not line[0].isspace()] + [len(lines)]
+    return [(squash("\n".join(lines[i:stop])), file, i + 1) for i, stop in zip(starts, starts[1:]) if READING.match(lines[i])]
+
+
 def parse(source, file):
     code, docs = split_comments(source)
     lines = code.split("\n")
@@ -198,9 +208,10 @@ class Pages:
         self.sha = git(repo, "rev-parse", "--verify", rev + "^{commit}").decode().strip()
         self.listed = git(repo, "ls-tree", "-r", "-z", "--name-only", self.sha).decode().split("\0")
         self.files = [f for f in self.listed if f.endswith(".lean") and any(fnmatch.fnmatch(f, p) for p in patterns)]
-        self.decls, self.repeated = {}, []
+        self.decls, self.repeated, self.reading = {}, [], []
         for file in self.files:
             source = git(repo, "cat-file", "blob", f"{self.sha}:{file}").decode(errors="replace")
+            self.reading += reading(source, file)
             for decl in parse(source, file):
                 if decl.kind in ("theorem", "lemma"):
                     continue
@@ -376,6 +387,12 @@ def compare(old, new, cited=()):
         if row["comment"] and score >= 0.5:
             row["perhaps"] = best
     report["identifiers"] = renames.map
+    left = [renames(text) for text, _, _ in old.reading]
+    fresh = [row for row in new.reading if not (row[0] in left and left.remove(row[0]) is None)]
+    came_back = [text for text, _, _ in new.reading]
+    lost = [row for row in old.reading if not (renames(row[0]) in came_back and came_back.remove(renames(row[0])) is None)]
+    report["reading"] = [{"how": how, "text": text, "file": file, "line": line}
+                         for how, rows in (("new", fresh), ("gone", lost)) for text, file, line in rows]
     shorts = {last(n) for n in new.decls}
     lost = {last(n): n for n in old.decls if last(n) not in shorts}
     report["cited"] = [{"file": file, "line": line, "name": word, "was": lost[last(word)]}
@@ -421,12 +438,20 @@ def markdown(report, old, new, base, limit):
              "| | Promises |", "|---|---:|"]
     lines += [f"| {title} | {len(report[key])} |" for key, title, _ in TITLES]
     lines += [f"| Exactly the same | {len(report['same'])} |",
+              f"| Commands that can change how a page is read | {len(report['reading'])} |",
               f"| Names that the docs still cite and no Lean file has | {len(report['cited'])} |", "",
               "Read from the source text. This is not a proof and not an audit: it tells a reader where to look.", ""]
     if report["cited"]:
         lines += [f"## Cited in the docs, gone from the code ({len(report['cited'])})", ""]
         lines += [f"- {link(base, new.sha, c['file'], c['line'])} cites `{c['name']}`, which was `{c['was']}`"
                   for c in report["cited"]] + [""]
+    if report["reading"]:
+        lines += [f"## Can change how a page is read ({len(report['reading'])})", "",
+                  "Notation, macros, attributes, instances, options and axioms that are new or gone. One of these can give "
+                  "a promise another meaning, or prove it, without touching its text.", ""]
+        lines += [f"- {c['how']}: `{shorten(c['text'], limit)}` ("
+                  f"{link(base, (new if c['how'] == 'new' else old).sha, c['file'], c['line'])})"
+                  for c in report["reading"]] + [""]
     for key, title, about in TITLES:
         rows = report[key]
         if not rows:
@@ -476,6 +501,8 @@ def terminal(report, old, new):
     lines += [f"{len(report[key]):5}  {title}" for key, title, _ in TITLES]
     lines += [f"{len(report['same']):5}  Exactly the same", ""]
     lines += [f"{c['file']}:{c['line']} cites {c['name']}, which is gone from the code" for c in report["cited"]]
+    lines += [f"{c['file']}:{c['line']} can change how the page is read ({c['how']}): {shorten(c['text'], 100)}"
+              for c in report["reading"]]
     for key, title, _ in TITLES[:3]:
         for row in report[key]:
             lines.append(f"{title}: {row['name']}" + (f" -> {row['new_name']}" if "new_name" in row else "")
@@ -495,12 +522,12 @@ def main(argv=None):
     parser.add_argument("--width", type=int, default=400, help="longest comment to print in Markdown")
     parser.add_argument("--fail-on", default="", metavar="KINDS",
                         help="exit with 1 if there is one of these, comma separated: removed, statement, words, "
-                             "comment, renamed, added, cited")
+                             "comment, renamed, added, reading, cited")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
 
     kinds = [k.strip() for k in args.fail_on.split(",") if k.strip()]
-    unknown = set(kinds) - {key for key, _, _ in TITLES} - {"cited"}
+    unknown = set(kinds) - {key for key, _, _ in TITLES} - {"cited", "reading"}
     if unknown:
         parser.error("--fail-on does not know " + ", ".join(sorted(unknown)))
     patterns = args.pages or ["*/Audit/*.lean", "Audit/*.lean"]
