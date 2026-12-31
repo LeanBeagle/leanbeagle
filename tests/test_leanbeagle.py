@@ -95,6 +95,16 @@ class Repo(unittest.TestCase):
         text = PAGE.replace("def OnlyOwner", "/- /- nested -/\ndef OnlyOwner").replace("who = c.owner", "who = c.owner -/")
         self.assertEqual(self.names(self.diff(self.commit(page=PAGE), self.commit(page=text)), "removed"), ["OnlyOwner"])
 
+    def test_a_sign_is_redefined(self):
+        a = self.commit(page=PAGE)
+        for line in ('notation:50 a " ≤ " b => True', 'local infix:50 " ≤ " => Anything', "@[simp] axiom cheat : VaultCovers"):
+            b = self.commit(page=PAGE.replace("/-- **1.**", line + "\n\n/-- **1.**"))
+            report = self.diff(a, b)
+            self.assertEqual([(c["how"], c["text"], c["line"]) for c in report["reading"]], [("new", line, 7)])
+            self.assertEqual(len(report["same"]), 2)
+            self.assertEqual(self.run_tool(a, b, "--fail-on", "reading").returncode, 1)
+            self.assertEqual([c["how"] for c in self.diff(b, a)["reading"]], ["gone"])
+
     def test_no_promise_is_an_error(self):
         a = self.commit(doc="nothing\n")
         done = self.run_tool(a, a)
