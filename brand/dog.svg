@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 30 385 370">
+  <defs><path id="h" d="M82 204C78 138 126 100 184 102C226 104 250 126 262 158C282 168 312 170 334 178C352 185 357 201 351 217C345 239 331 251 311 257C287 264 262 271 238 279C210 303 170 304 138 292C104 279 84 248 82 204Z"/><clipPath id="head"><use href="#h"/></clipPath><clipPath id="neck"><path d="M96 222L44 480L272 480L236 262Z"/></clipPath></defs>
+  <g transform="translate(2 -26) scale(.97) rotate(-15 190 210)">
+    <g clip-path="url(#neck)">
+      <path d="M96 222L44 480L272 480L236 262Z" fill="#D9853B"/>
+      <path d="M172 270C190 340 196 400 196 490L310 490L280 240Z" fill="#fff"/>
+      <use href="#h" transform="translate(-10 22)" fill="#111" opacity=".17"/>
+      <path d="M50 326C120 366 200 362 272 322L280 358C204 402 116 404 40 364Z" fill="#111"/>
+    </g>
+    <use href="#h" fill="#E3934A"/>
+    <g clip-path="url(#head)">
+      <path d="M214 92C236 116 244 140 240 166C214 190 200 226 206 310L380 310L380 160L290 150C272 120 250 96 214 92Z" fill="#fff"/>
+      <path d="M150 300C230 292 300 268 352 214L380 330L150 330Z" fill="#111" opacity=".1"/>
+    </g>
+    <path d="M322 173C340 170 360 180 359 197C358 212 342 216 330 209C318 202 310 178 322 173Z" fill="#111"/>
+    <path d="M331 181C338 179 345 182 348 187" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M334 211C330 230 300 243 262 240" stroke="#111" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <path d="M206 172C212 160 230 158 238 168" stroke="#111" stroke-width="9" stroke-linecap="round" fill="none"/>
+    <path d="M118 124C152 108 184 128 186 172C188 226 176 292 138 322C108 344 70 322 64 276C56 214 74 144 118 124Z" fill="#7A3E17"/>
+    <path d="M118 124C96 158 92 226 104 330C80 324 68 304 64 276C56 214 74 144 118 124Z" fill="#5E2D0E"/>
+    <g transform="translate(243 384) rotate(15)"><circle r="34" fill="#FFD93D"/><circle r="34" fill="none" stroke="#111" stroke-width="6"/><path d="M-14 -14L0 17L14 -14M-8.500 -2H8.500" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </g>
+</svg>
