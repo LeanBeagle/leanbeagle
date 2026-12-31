@@ -1,0 +1,30 @@
+name: leanbeagle
+description: Which promises of a Lean 4 project were removed or changed between two commits
+inputs:
+  old:
+    description: Revision to start from
+    required: true
+  new:
+    description: Revision to compare with
+    default: HEAD
+  pages:
+    description: Which files hold promises
+    default: "*/Audit/*.lean"
+  fail-on:
+    description: "Kinds that fail the job, comma separated: removed, statement, words, comment, renamed, added, cited"
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        OLD: ${{ inputs.old }}
+        NEW: ${{ inputs.new }}
+        PAGES: ${{ inputs.pages }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        LINK: ${{ github.server_url }}/${{ github.repository }}
+      run: |
+        python3 "$GITHUB_ACTION_PATH/leanbeagle.py" "$OLD" "$NEW" --pages "$PAGES" --format md --link "$LINK" \
+          --fail-on "$FAIL_ON" > "$RUNNER_TEMP/promises.md" && code=0 || code=$?
+        head -c 900000 "$RUNNER_TEMP/promises.md" >> "$GITHUB_STEP_SUMMARY"
+        exit "$code"
